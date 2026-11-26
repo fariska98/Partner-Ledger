@@ -1,0 +1,35 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "partner-ledger-boutique",
+          "appId": "1:575371675367:android:17f3c449f6c9aed9e9c442",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "partner-ledger-boutique",
+          "configurations": {
+            "android": "1:575371675367:android:17f3c449f6c9aed9e9c442",
+            "ios": "1:575371675367:ios:d757ade1385428cde9c442",
+            "web": "1:575371675367:web:9a93ce32aa47b175e9c442"
+          }
+        }
+      }
+    }
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true
+    }
+  }
+}

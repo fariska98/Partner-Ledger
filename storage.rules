@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isMember() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.active == true;
+    }
+    function isImage() {
+      return request.resource.size < 5 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+    }
+
+    // Bills: a partner can upload only into their own folder.
+    match /bills/{uid}/{expenseId}/{file} {
+      allow read: if isMember();
+      allow create: if isMember() && request.auth.uid == uid && isImage();
+      allow update, delete: if false;
+    }
+
+    // Contribution receipts: admin only.
+    match /contributions/{id}/{file} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        && isImage();
+      allow update, delete: if false;
+    }
+  }
+}

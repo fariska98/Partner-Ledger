@@ -1,0 +1,132 @@
+rules_version = '2';
+
+// Partner Ledger — Firestore security rules.
+// The UI hides what a partner can't do; these rules make sure it can't be done anyway.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function userDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function me() { return get(userDoc(request.auth.uid)).data; }
+    function isMember() { return signedIn() && exists(userDoc(request.auth.uid)) && me().active == true; }
+    function isAdmin() { return isMember() && me().role == 'admin'; }
+    function managesMeetings() { return isAdmin() || (isMember() && me().canManageMeetings == true); }
+    function changedOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function validAmount(v) { return v is number && v > 0 && v < 100000000; }
+
+    // ── Shop config (created once, by the first admin) ─────────
+    match /config/app {
+      allow read: if true; // only shop name + admin uid; needed to offer "first-time setup"
+      allow create: if signedIn()
+        && request.resource.data.adminUid == request.auth.uid
+        && getAfter(userDoc(request.auth.uid)).data.role == 'admin';
+      allow update: if isAdmin() && request.resource.data.adminUid == resource.data.adminUid;
+      allow delete: if false;
+    }
+
+    // ── Partners ───────────────────────────────────────────────
+    match /users/{uid} {
+      allow read: if isMember() || (signedIn() && request.auth.uid == uid);
+      allow create: if
+        // admin adds a partner
+        (isAdmin() && request.resource.data.role == 'partner' && request.resource.data.active == true)
+        // or first-time setup: the very first user becomes admin, in the same batch as config/app
+        || (signedIn() && request.auth.uid == uid
+            && request.resource.data.role == 'admin'
+            && !exists(/databases/$(database)/documents/config/app)
+            && getAfter(/databases/$(database)/documents/config/app).data.adminUid == uid);
+      allow update: if
+        // admin manages other partners' access — never roles or emails
+        (isAdmin() && uid != request.auth.uid
+            && changedOnly(['name', 'phone', 'active', 'canManageMeetings', 'updatedAt']))
+        // anyone edits their own name / phone
+        || (isMember() && uid == request.auth.uid && changedOnly(['name', 'phone', 'updatedAt']));
+      allow delete: if false;
+    }
+
+    // ── Categories ─────────────────────────────────────────────
+    match /categories/{id} {
+      allow read: if isMember();
+      allow create, update: if isAdmin() && request.resource.data.name is string && request.resource.data.name.size() > 0;
+      allow delete: if false; // disable instead
+    }
+
+    // ── Expenses ───────────────────────────────────────────────
+    match /expenses/{id} {
+      allow read: if isMember();
+
+      // The owner is always the signed-in partner: nobody can create an expense in another partner's name.
+      allow create: if isMember()
+        && request.resource.data.paidBy == request.auth.uid
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status == 'active'
+        && request.resource.data.createdAt == request.time
+        && validAmount(request.resource.data.amount)
+        && request.resource.data.date is timestamp
+        && request.resource.data.categoryId is string && request.resource.data.categoryId.size() > 0
+        && request.resource.data.billUrls is list && request.resource.data.billUrls.size() <= 5;
+
+      allow update: if
+        // owner edits their own active expense; ownership and creation fields are frozen
+        (isMember() && resource.data.paidBy == request.auth.uid && resource.data.status == 'active'
+            && !request.resource.data.diff(resource.data).affectedKeys()
+                 .hasAny(['paidBy', 'paidByName', 'createdBy', 'createdAt', 'code'])
+            && validAmount(request.resource.data.amount)
+            && request.resource.data.billUrls.size() <= 5
+            && (request.resource.data.status == 'active'
+                || (request.resource.data.status == 'cancelled' && request.resource.data.cancelledBy == request.auth.uid)))
+        // admin may only cancel (void) a wrong entry, never change its contents
+        || (isAdmin() && resource.data.status == 'active'
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.cancelledBy == request.auth.uid
+            && changedOnly(['status', 'cancelReason', 'cancelledBy', 'cancelledByName', 'cancelledAt', 'updatedAt']));
+
+      allow delete: if false; // soft delete only (status = cancelled)
+
+      // Append-only edit trail
+      match /history/{hid} {
+        allow read: if isMember();
+        allow create: if isMember() && request.resource.data.by == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
+    // ── Capital contributions (admin records, everyone reads) ──
+    match /contributions/{id} {
+      allow read: if isMember();
+      allow create: if isAdmin()
+        && validAmount(request.resource.data.amount)
+        && exists(userDoc(request.resource.data.partnerId))
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.status == 'active';
+      allow update: if isAdmin() && resource.data.status == 'active'
+        && request.resource.data.status == 'cancelled'
+        && changedOnly(['status', 'cancelReason', 'cancelledAt']);
+      allow delete: if false;
+    }
+
+    // ── Meetings / minutes ─────────────────────────────────────
+    match /meetings/{id} {
+      allow read: if isMember();
+      allow create, update: if managesMeetings();
+      allow delete: if false;
+
+      match /actions/{aid} {
+        allow read: if isMember();
+        allow create, delete: if managesMeetings();
+        allow update: if managesMeetings()
+          // the assignee may move their own item between Open / In progress / Done
+          || (isMember() && resource.data.assigneeId == request.auth.uid
+              && changedOnly(['status', 'updatedBy', 'updatedAt'])
+              && request.resource.data.updatedBy == request.auth.uid);
+      }
+    }
+
+    // ── Audit log: append-only ─────────────────────────────────
+    match /auditLogs/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.actorId == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

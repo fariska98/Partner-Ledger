@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "575371675367",
+    "project_id": "partner-ledger-boutique",
+    "storage_bucket": "partner-ledger-boutique.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:575371675367:android:17f3c449f6c9aed9e9c442",
+        "android_client_info": {
+          "package_name": "com.partnerledger.boutique"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAn5lBOpJV0DJRtku1I_9W4JDgW2hjapyw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

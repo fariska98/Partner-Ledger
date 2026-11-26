@@ -1,0 +1,64 @@
+# Codemagic CI: builds the iOS app and uploads it to TestFlight.
+#
+# One-time setup in Codemagic (Partner-Ledger app > Environment variables),
+# all in a group named `appstore_credentials`, all marked "Secure":
+#   APP_STORE_CONNECT_ISSUER_ID      - App Store Connect > Users and Access > Integrations > Issuer ID
+#   APP_STORE_CONNECT_KEY_IDENTIFIER - Key ID of the API key (role: App Manager or Admin)
+#   APP_STORE_CONNECT_PRIVATE_KEY    - full contents of the downloaded AuthKey_XXXX.p8
+#   CERTIFICATE_PRIVATE_KEY          - RSA 2048 private key (PEM) used for the distribution certificate
+
+workflows:
+  ios-testflight:
+    name: iOS → TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - appstore_credentials
+      vars:
+        BUNDLE_ID: com.partnerledger.boutique
+        APP_STORE_APPLE_ID: 6839517203
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    # Started manually from Codemagic ("Start new build").
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+
+      - name: Generate iOS config and install pods
+        script: |
+          flutter build ios --config-only --release --no-codesign
+          if [ -f ios/Podfile ]; then
+            # Firebase needs iOS 15+, matching the Xcode project's deployment target.
+            sed -i '' "s/^#* *platform :ios.*/platform :ios, '15.0'/" ios/Podfile
+            cd ios && pod install --repo-update
+          fi
+
+      - name: Set up code signing
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles
+
+      - name: Build IPA
+        script: |
+          flutter build ipa --release \
+            --build-name=1.0.0 \
+            --build-number=$BUILD_NUMBER \
+            --export-options-plist=/Users/builder/export_options.plist
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+
+    publishing:
+      app_store_connect:
+        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
+        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
+        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+        submit_to_testflight: true

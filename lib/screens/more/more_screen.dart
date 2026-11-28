@@ -47,7 +47,7 @@ class MoreScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    _Stat(label: 'You paid', value: inrCompact(s.spentBy(me.id))),
+                    _Stat(label: 'Your share', value: inrCompact(s.spentBy(me.id))),
                     _Stat(label: 'Your capital', value: inrCompact(s.contributedBy(me.id))),
                     _Stat(label: 'Your entries', value: '${s.activeExpenses.where((e) => e.paidBy == me.id).length}'),
                   ],

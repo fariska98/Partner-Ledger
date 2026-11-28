@@ -229,6 +229,8 @@ class DemoRepository implements AppRepository {
       cancelReason: cancelReason,
       cancelledByName: cancelledByName,
       cancelledAt: cancelledAt,
+      splitWith: [...d.splitWith],
+      splitNames: [...d.splitNames],
     );
   }
 

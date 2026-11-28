@@ -138,7 +138,10 @@ class ExpenseDraft {
     this.vendor = '',
     this.paymentMode = 'cash',
     this.notes = '',
-  });
+    List<String>? splitWith,
+    List<String>? splitNames,
+  })  : splitWith = splitWith ?? [],
+        splitNames = splitNames ?? [];
 
   double amount;
   DateTime date;
@@ -149,6 +152,11 @@ class ExpenseDraft {
   String paymentMode;
   String notes;
 
+  /// Partners who share this expense equally (e.g. paid from money they pooled
+  /// with the payer). Empty = not split: the payer bears it all.
+  List<String> splitWith;
+  List<String> splitNames;
+
   Map<String, dynamic> toMap() => {
         'amount': amount,
         'date': date,
@@ -158,6 +166,8 @@ class ExpenseDraft {
         'vendor': vendor,
         'paymentMode': paymentMode,
         'notes': notes,
+        'splitWith': splitWith,
+        'splitNames': splitNames,
       };
 }
 
@@ -183,6 +193,8 @@ class Expense {
     this.cancelledByName = '',
     this.cancelledAt,
     this.editCount = 0,
+    this.splitWith = const [],
+    this.splitNames = const [],
   });
 
   final String id;
@@ -205,9 +217,22 @@ class Expense {
   final String cancelledByName;
   final DateTime? cancelledAt;
   final int editCount;
+  final List<String> splitWith;
+  final List<String> splitNames;
 
   bool get isActive => status == RecordStatus.active;
   String get title => description.isNotEmpty ? description : categoryName;
+  bool get isSplit => splitWith.isNotEmpty;
+  double get shareEach => isSplit ? amount / splitWith.length : amount;
+
+  /// How much of this expense [userId] bears.
+  double shareOf(String userId) {
+    if (!isSplit) return userId == paidBy ? amount : 0;
+    return splitWith.contains(userId) ? shareEach : 0;
+  }
+
+  /// The payer, or one of the partners it is split with.
+  bool involves(String userId) => paidBy == userId || splitWith.contains(userId);
 
   factory Expense.fromMap(String id, Map<String, dynamic> m) {
     final created = _dt(m['createdAt']) ?? DateTime.now();
@@ -232,6 +257,8 @@ class Expense {
       cancelledByName: _str(m['cancelledByName']),
       cancelledAt: _dt(m['cancelledAt']),
       editCount: (m['editCount'] as num?)?.toInt() ?? 0,
+      splitWith: _strList(m['splitWith']),
+      splitNames: _strList(m['splitNames']),
     );
   }
 
@@ -244,6 +271,8 @@ class Expense {
         vendor: vendor,
         paymentMode: paymentMode,
         notes: notes,
+        splitWith: [...splitWith],
+        splitNames: [...splitNames],
       );
 }
 

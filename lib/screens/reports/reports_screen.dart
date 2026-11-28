@@ -93,7 +93,7 @@ class ReportsScreen extends StatelessWidget {
                           children: [
                             Expanded(child: Text('Partner', style: _th)),
                             SizedBox(width: 96, child: Text('Capital', textAlign: TextAlign.right, style: _th)),
-                            SizedBox(width: 96, child: Text('Paid bills', textAlign: TextAlign.right, style: _th)),
+                            SizedBox(width: 96, child: Text('Expenses', textAlign: TextAlign.right, style: _th)),
                           ],
                         ),
                       ),
@@ -145,7 +145,7 @@ class ReportsScreen extends StatelessWidget {
                 const Padding(
                   padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
                   child: Text(
-                    '"Paid bills" is money a partner spent from their pocket on shop expenses. '
+                    '"Expenses" is each partner\'s share: bills they paid alone, plus their equal share of split expenses. '
                     'It is shown separately and is not counted as capital.',
                     style: TextStyle(color: AppColors.inkFaint, fontSize: 12.5, height: 1.4),
                   ),
@@ -205,7 +205,7 @@ class ReportsScreen extends StatelessWidget {
       ..writeln('Total expenses: ${inr(s.totalExpense)} (${s.activeExpenses.length} entries)')
       ..writeln('Capital raised: ${inr(s.totalCapital)}')
       ..writeln()
-      ..writeln('Partner — capital / paid bills');
+      ..writeln('Partner — capital / expense share');
     for (final p in s.partners) {
       b.writeln('• ${p.name}: ${inr(s.contributedBy(p.id))} / ${inr(s.spentBy(p.id))}');
     }

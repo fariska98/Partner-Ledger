@@ -35,7 +35,7 @@ class ExpenseFilter {
       final d = dayOnly(e.date);
       if (d.isBefore(dayOnly(range!.start)) || d.isAfter(dayOnly(range!.end))) return false;
     }
-    if (partners.isNotEmpty && !partners.contains(e.paidBy)) return false;
+    if (partners.isNotEmpty && !partners.any(e.involves)) return false;
     if (categories.isNotEmpty && !categories.contains(e.categoryId)) return false;
     if (modes.isNotEmpty && !modes.contains(e.paymentMode)) return false;
     return true;
@@ -62,7 +62,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
 
   bool _matchesQuery(Expense e, String q) {
     if (q.isEmpty) return true;
-    final hay = '${e.description} ${e.vendor} ${e.categoryName} ${e.code} ${e.paidByName} ${e.notes} ${e.amount.toStringAsFixed(0)}'.toLowerCase();
+    final hay = '${e.description} ${e.vendor} ${e.categoryName} ${e.code} ${e.paidByName} ${e.splitNames.join(' ')} ${e.notes} ${e.amount.toStringAsFixed(0)}'.toLowerCase();
     return q.toLowerCase().split(' ').where((w) => w.isNotEmpty).every(hay.contains);
   }
 
@@ -71,7 +71,7 @@ class _ExpenseListScreenState extends State<ExpenseListScreen> {
     final s = context.watch<AppState>();
     final q = _search.text.trim();
     final list = s.expenses
-        .where((e) => _filter.matches(e) && _matchesQuery(e, q) && (!_mineOnly || e.paidBy == s.me?.id))
+        .where((e) => _filter.matches(e) && _matchesQuery(e, q) && (!_mineOnly || e.involves(s.me?.id ?? '')))
         .toList();
     final total = list.where((e) => e.isActive).fold<double>(0, (a, e) => a + e.amount);
     final filtering = q.isNotEmpty || _filter.count > 0 || _mineOnly;
@@ -302,7 +302,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     },
                   ),
                 ]),
-                const SectionHeader('Paid by'),
+                const SectionHeader('Partner (paid or shared)'),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final u in s.partners)
                     chip(

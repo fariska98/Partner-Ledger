@@ -132,7 +132,7 @@ class _Header extends StatelessWidget {
                   children: [
                     _MiniStat(label: 'Capital raised', value: inrCompact(state.totalCapital), icon: Icons.savings_rounded),
                     _divider(),
-                    _MiniStat(label: 'Paid by you', value: inrCompact(state.spentBy(me.id)), icon: Icons.person_rounded),
+                    _MiniStat(label: 'Your share', value: inrCompact(state.spentBy(me.id)), icon: Icons.person_rounded),
                     _divider(),
                     _MiniStat(label: 'Entries', value: '${state.activeExpenses.length}', icon: Icons.receipt_rounded),
                   ],

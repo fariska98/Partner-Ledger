@@ -83,6 +83,7 @@ class ExpenseTile extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (cancelled) const Pill('Cancelled', color: AppColors.danger),
+                      if (!cancelled && expense.isSplit) Pill('÷${expense.splitWith.length}', icon: Icons.call_split_rounded),
                       if (!cancelled && expense.editCount > 0)
                         const Padding(
                           padding: EdgeInsets.only(left: 4),

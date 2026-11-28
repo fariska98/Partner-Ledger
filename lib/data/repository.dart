@@ -93,9 +93,15 @@ Map<String, List<String>> diffExpense(Expense before, ExpenseDraft after, int bi
   cmp('Vendor', before.vendor, after.vendor);
   cmp('Payment mode', before.paymentMode, after.paymentMode);
   cmp('Notes', before.notes, after.notes);
+  if (([...before.splitWith]..sort()).join(',') != ([...after.splitWith]..sort()).join(',')) {
+    changes['Split'] = [splitLabel(before.splitNames), splitLabel(after.splitNames)];
+  }
   cmp('Bills', billsBefore, billsAfter);
   return changes;
 }
+
+String splitLabel(List<String> names) =>
+    names.isEmpty ? 'Not split' : 'Equally among ${names.length}: ${names.join(', ')}';
 
 String _d(DateTime d) => '${d.day.toString().padLeft(2, '0')}-${d.month.toString().padLeft(2, '0')}-${d.year}';
 

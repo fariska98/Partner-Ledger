@@ -63,7 +63,7 @@ class PartnersScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(inrCompact(s.spentBy(u.id)), style: const TextStyle(fontWeight: FontWeight.w800)),
-                          const Text('paid', style: TextStyle(color: AppColors.inkFaint, fontSize: 11.5)),
+                          const Text('share', style: TextStyle(color: AppColors.inkFaint, fontSize: 11.5)),
                         ],
                       ),
                     ],

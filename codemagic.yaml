@@ -46,8 +46,8 @@ workflows:
 
       - name: Build IPA
         script: |
+          # Version name comes from pubspec.yaml; build number always increases.
           flutter build ipa --release \
-            --build-name=1.0.0 \
             --build-number=$BUILD_NUMBER \
             --export-options-plist=/Users/builder/export_options.plist
 

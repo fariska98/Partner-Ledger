@@ -34,6 +34,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   late String _mode = widget.existing?.paymentMode ?? 'cash';
   late final List<String> _keptBills = [...?widget.existing?.billUrls];
   final List<PickedImage> _newBills = [];
+  late bool _split = widget.existing?.isSplit ?? false;
+  late final Set<String> _splitIds = {...?widget.existing?.splitWith};
   bool _saving = false;
   bool _categoryError = false;
 
@@ -101,7 +103,13 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     final s = context.read<AppState>();
     setState(() => _categoryError = _categoryId == null);
     if (!_form.currentState!.validate() || _categoryId == null) return;
+    if (_split && _splitIds.length < 2) {
+      showSnack(context, 'Pick at least 2 partners to split with.', error: true);
+      return;
+    }
     final cat = s.categoryById(_categoryId!);
+    // Keep the partner list order so the split reads the same everywhere.
+    final splitUsers = _split ? s.partners.where((u) => _splitIds.contains(u.id)).toList() : <AppUser>[];
     final draft = ExpenseDraft(
       amount: double.parse(_amount.text.replaceAll(',', '')),
       date: DateTime(_date.year, _date.month, _date.day, 12),
@@ -111,6 +119,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       vendor: _vendor.text.trim(),
       paymentMode: _mode,
       notes: _notes.text.trim(),
+      splitWith: [for (final u in splitUsers) u.id],
+      splitNames: [for (final u in splitUsers) u.name],
     );
     setState(() => _saving = true);
     try {
@@ -127,6 +137,98 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// "Split equally" switch + partner picker, for money spent from a pool
+  /// several partners handed to the payer.
+  Widget _splitCard(AppState s) {
+    // Inactive partners stay visible only if an existing split includes them.
+    final choices = s.partners.where((u) => u.active || _splitIds.contains(u.id)).toList();
+    final allOn = choices.isNotEmpty && choices.every((u) => _splitIds.contains(u.id));
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _split,
+            onChanged: (v) => setState(() {
+              _split = v;
+              if (v && _splitIds.isEmpty) _splitIds.addAll(s.activePartners.map((u) => u.id));
+            }),
+            secondary: const Icon(Icons.call_split_rounded, color: AppColors.purple),
+            title: const Text('Split equally among partners', style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text('Spent from money the partners pooled with you'),
+          ),
+          if (_split) ...[
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Split between', style: TextStyle(color: AppColors.inkSoft, fontWeight: FontWeight.w700)),
+                ),
+                TextButton(
+                  onPressed: () => setState(() {
+                    if (allOn) {
+                      _splitIds.clear();
+                    } else {
+                      _splitIds.addAll(choices.map((u) => u.id));
+                    }
+                  }),
+                  child: Text(allOn ? 'Clear' : 'Select all'),
+                ),
+              ],
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final u in choices)
+                  FilterChip(
+                    selected: _splitIds.contains(u.id),
+                    onSelected: (on) => setState(() => on ? _splitIds.add(u.id) : _splitIds.remove(u.id)),
+                    showCheckmark: false,
+                    avatar: Avatar(name: u.name, id: u.id, size: 24),
+                    label: Text(u.id == s.me?.id ? '${firstName(u.name)} (you)' : firstName(u.name)),
+                    selectedColor: AppColors.purple.withValues(alpha: 0.14),
+                    side: BorderSide(color: _splitIds.contains(u.id) ? AppColors.purple : AppColors.line),
+                    labelStyle: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: _splitIds.contains(u.id) ? AppColors.purple : AppColors.ink,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _amount,
+              builder: (context, value, _) {
+                final amount = double.tryParse(value.text.replaceAll(',', '')) ?? 0;
+                final n = _splitIds.length;
+                final text = n < 2
+                    ? 'Pick at least 2 partners'
+                    : amount <= 0
+                        ? 'Split equally between $n partners'
+                        : '${inr(amount / n)} each · $n partners';
+                return Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(right: 8, bottom: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: n < 2 ? AppColors.danger.withValues(alpha: 0.08) : AppColors.lavender,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    text,
+                    style: TextStyle(fontWeight: FontWeight.w800, color: n < 2 ? AppColors.danger : AppColors.purple),
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   @override
@@ -195,6 +297,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
             ),
             const SizedBox(height: 12),
             LockedOwner(user: me),
+            const SizedBox(height: 12),
+            _splitCard(s),
 
             // Category
             SectionHeader('Category', trailing: _categoryError ? const Pill('Pick one', color: AppColors.danger) : null),

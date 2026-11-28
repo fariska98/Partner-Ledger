@@ -105,15 +105,18 @@ class AppState extends ChangeNotifier {
   double get totalExpense => activeExpenses.fold(0, (s, e) => s + e.amount);
   double get totalCapital => activeContributions.fold(0, (s, c) => s + c.amount);
 
-  double spentBy(String userId) =>
-      activeExpenses.where((e) => e.paidBy == userId).fold(0, (s, e) => s + e.amount);
+  /// The partner's share of all expenses: whole amounts they paid alone, plus
+  /// their equal share of split expenses.
+  double spentBy(String userId) => activeExpenses.fold(0, (s, e) => s + e.shareOf(userId));
   double contributedBy(String userId) =>
       activeContributions.where((c) => c.partnerId == userId).fold(0, (s, c) => s + c.amount);
 
   Map<String, double> get spendByPartner {
     final m = <String, double>{};
     for (final e in activeExpenses) {
-      m[e.paidBy] = (m[e.paidBy] ?? 0) + e.amount;
+      for (final id in e.isSplit ? e.splitWith : [e.paidBy]) {
+        m[id] = (m[id] ?? 0) + e.shareOf(id);
+      }
     }
     return m;
   }

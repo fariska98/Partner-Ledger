@@ -123,6 +123,8 @@ class ExpenseDetailScreen extends StatelessWidget {
                             color: e.isActive ? AppColors.success : AppColors.danger,
                             solid: true),
                         if (e.editCount > 0) Pill('Edited ${e.editCount}×', icon: Icons.history_rounded, color: AppColors.gold, solid: true),
+                        if (e.isSplit)
+                          Pill('Split ÷${e.splitWith.length}', icon: Icons.call_split_rounded, color: AppColors.purple, solid: true),
                         if (e.billUrls.isNotEmpty)
                           Pill('${e.billUrls.length} bill${e.billUrls.length > 1 ? 's' : ''}', icon: Icons.attach_file_rounded, color: AppColors.info, solid: true),
                       ]),
@@ -173,12 +175,49 @@ class ExpenseDetailScreen extends StatelessWidget {
                         InfoRow(icon: Icons.category_rounded, label: 'Category', value: e.categoryName),
                         InfoRow(icon: Icons.storefront_rounded, label: 'Paid to', value: e.vendor),
                         InfoRow(icon: paymentModeFor(e.paymentMode).icon, label: 'Payment mode', value: paymentLabel(e.paymentMode)),
+                        if (e.isSplit)
+                          InfoRow(
+                            icon: Icons.call_split_rounded,
+                            label: 'Split equally',
+                            value: '${inr(e.shareEach)} each · ${e.splitWith.length} partners',
+                          ),
                         if (e.notes.isNotEmpty) InfoRow(icon: Icons.sticky_note_2_rounded, label: 'Notes', value: e.notes),
                         InfoRow(icon: Icons.schedule_rounded, label: 'Recorded', value: fmtDateTime(e.createdAt)),
                         if (e.editCount > 0) InfoRow(icon: Icons.update_rounded, label: 'Last updated', value: fmtDateTime(e.updatedAt)),
                       ],
                     ),
                   ),
+                  if (e.isSplit) ...[
+                    SectionHeader('Split between', trailing: Pill('${e.splitWith.length} partners', icon: Icons.call_split_rounded)),
+                    AppCard(
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < e.splitWith.length; i++)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Row(
+                                children: [
+                                  Avatar(
+                                    name: i < e.splitNames.length ? e.splitNames[i] : '?',
+                                    id: e.splitWith[i],
+                                    size: 30,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      (i < e.splitNames.length ? e.splitNames[i] : 'Partner') +
+                                          (e.splitWith[i] == me.id ? ' (you)' : ''),
+                                      style: const TextStyle(fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
+                                  Text(inr(e.shareEach), style: const TextStyle(fontWeight: FontWeight.w800)),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                   if (e.billUrls.isNotEmpty) ...[
                     const SectionHeader('Bills & receipts'),
                     GridView.count(

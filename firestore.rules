@@ -13,6 +13,13 @@ service cloud.firestore {
     function managesMeetings() { return isAdmin() || (isMember() && me().canManageMeetings == true); }
     function changedOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function validAmount(v) { return v is number && v > 0 && v < 100000000; }
+    // Optional equal split: either absent/empty, or 2–20 partners with a name for each.
+    function validSplit(d) {
+      return !('splitWith' in d)
+        || (d.splitWith is list && d.splitNames is list
+            && d.splitWith.size() == d.splitNames.size()
+            && (d.splitWith.size() == 0 || (d.splitWith.size() >= 2 && d.splitWith.size() <= 20)));
+    }
 
     // ── Shop config (created once, by the first admin) ─────────
     match /config/app {
@@ -64,7 +71,8 @@ service cloud.firestore {
         && validAmount(request.resource.data.amount)
         && request.resource.data.date is timestamp
         && request.resource.data.categoryId is string && request.resource.data.categoryId.size() > 0
-        && request.resource.data.billUrls is list && request.resource.data.billUrls.size() <= 5;
+        && request.resource.data.billUrls is list && request.resource.data.billUrls.size() <= 5
+        && validSplit(request.resource.data);
 
       allow update: if
         // owner edits their own active expense; ownership and creation fields are frozen
@@ -73,6 +81,7 @@ service cloud.firestore {
                  .hasAny(['paidBy', 'paidByName', 'createdBy', 'createdAt', 'code'])
             && validAmount(request.resource.data.amount)
             && request.resource.data.billUrls.size() <= 5
+            && validSplit(request.resource.data)
             && (request.resource.data.status == 'active'
                 || (request.resource.data.status == 'cancelled' && request.resource.data.cancelledBy == request.auth.uid)))
         // admin may only cancel (void) a wrong entry, never change its contents

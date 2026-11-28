@@ -52,3 +52,6 @@ app.*.map.json
 *.p12
 *.mobileprovision
 *private_key*
+
+# Firebase CLI cache
+.firebase/

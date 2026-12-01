@@ -118,8 +118,14 @@ class DemoRepository implements AppRepository {
 
   @override
   Future<void> updateShopName(String name) async {
-    _config.value = AppConfig(shopName: name.trim(), adminUid: _config.value.adminUid);
+    _config.value = _config.value.copyWith(shopName: name.trim());
     _log('update', 'shop', 'Renamed shop to "${name.trim()}"');
+  }
+
+  @override
+  Future<void> updateOpeningDate(DateTime? date) async {
+    _config.value = _config.value.copyWith(openingDate: date, clearOpeningDate: date == null);
+    _log('update', 'shop', date == null ? 'Cleared the shop opening date' : 'Set shop opening date');
   }
 
   @override

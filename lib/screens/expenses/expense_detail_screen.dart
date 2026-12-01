@@ -125,6 +125,8 @@ class ExpenseDetailScreen extends StatelessWidget {
                         if (e.editCount > 0) Pill('Edited ${e.editCount}×', icon: Icons.history_rounded, color: AppColors.gold, solid: true),
                         if (e.isSplit)
                           Pill('Split ÷${e.splitWith.length}', icon: Icons.call_split_rounded, color: AppColors.purple, solid: true),
+                        if (s.countsAsCapital(e))
+                          Pill('Counts as ${firstName(e.paidByName)}\'s capital', icon: Icons.savings_rounded, color: AppColors.goldDeep, solid: true),
                         if (e.billUrls.isNotEmpty)
                           Pill('${e.billUrls.length} bill${e.billUrls.length > 1 ? 's' : ''}', icon: Icons.attach_file_rounded, color: AppColors.info, solid: true),
                       ]),

@@ -35,6 +35,10 @@ abstract class AppRepository {
   // ── Shop & partners ───────────────────────────────────
   Stream<AppConfig> watchConfig();
   Future<void> updateShopName(String name);
+
+  /// Admin sets (or clears, with null) the shop's opening day. Expenses dated
+  /// before it, paid by a partner alone, count as that partner's capital.
+  Future<void> updateOpeningDate(DateTime? date);
   Stream<List<AppUser>> watchUsers();
   Future<void> createPartner({
     required String name,

@@ -239,6 +239,15 @@ class FirebaseRepository implements AppRepository {
       });
 
   @override
+  Future<void> updateOpeningDate(DateTime? date) => _guard(() async {
+        final b = _db.batch();
+        b.update(_config, {'openingDate': date ?? FieldValue.delete()});
+        _addAudit(b, 'update', 'shop', 'app',
+            date == null ? 'Cleared the shop opening date' : 'Set shop opening date to ${date.day}-${date.month}-${date.year}');
+        await _commit(b);
+      });
+
+  @override
   Stream<List<AppUser>> watchUsers() => _users
       .orderBy('name')
       .snapshots()

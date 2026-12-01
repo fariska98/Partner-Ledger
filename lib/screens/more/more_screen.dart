@@ -48,7 +48,7 @@ class MoreScreen extends StatelessWidget {
                 Row(
                   children: [
                     _Stat(label: 'Your share', value: inrCompact(s.spentBy(me.id))),
-                    _Stat(label: 'Your capital', value: inrCompact(s.contributedBy(me.id))),
+                    _Stat(label: 'Your capital', value: inrCompact(s.capitalOf(me.id))),
                     _Stat(label: 'Your entries', value: '${s.activeExpenses.where((e) => e.paidBy == me.id).length}'),
                   ],
                 ),
@@ -76,6 +76,16 @@ class MoreScreen extends StatelessWidget {
                       () => push(const AuditScreen())),
                   if (me.isAdmin)
                     _Item(Icons.storefront_rounded, 'Shop name', s.config.shopName, AppColors.inkSoft, () => _renameShop(context)),
+                  if (me.isAdmin)
+                    _Item(
+                      Icons.celebration_rounded,
+                      'Opening date',
+                      s.config.openingDate == null
+                          ? 'Not set · all bills paid count as capital'
+                          : '${fmtDate(s.config.openingDate!)} · earlier bills count as capital',
+                      AppColors.goldDeep,
+                      () => _setOpeningDate(context),
+                    ),
                 ]),
                 const SectionHeader('Account'),
                 _Menu(children: [
@@ -86,7 +96,7 @@ class MoreScreen extends StatelessWidget {
                 const SizedBox(height: 20),
                 Center(
                   child: Text(
-                    'Partner Ledger 1.0${s.repo.isDemo ? ' · Demo mode' : ''}',
+                    'Partner Ledger 1.2${s.repo.isDemo ? ' · Demo mode' : ''}',
                     style: const TextStyle(color: AppColors.inkFaint, fontSize: 12),
                   ),
                 ),
@@ -115,6 +125,57 @@ class MoreScreen extends StatelessWidget {
     if (name == null || name.isEmpty) return;
     try {
       await s.repo.updateShopName(name);
+    } on AppException catch (e) {
+      if (context.mounted) showSnack(context, e.message, error: true);
+    }
+  }
+
+  Future<void> _setOpeningDate(BuildContext context) async {
+    final s = context.read<AppState>();
+    final current = s.config.openingDate;
+    if (current != null) {
+      final action = await showModalBottomSheet<String>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.edit_calendar_rounded),
+                title: const Text('Change opening date'),
+                onTap: () => Navigator.pop(ctx, 'change'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.event_busy_rounded, color: AppColors.danger),
+                title: const Text('Clear opening date'),
+                subtitle: const Text('All bills paid will count as capital again'),
+                onTap: () => Navigator.pop(ctx, 'clear'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (action == null || !context.mounted) return;
+      if (action == 'clear') {
+        try {
+          await s.repo.updateOpeningDate(null);
+        } on AppException catch (e) {
+          if (context.mounted) showSnack(context, e.message, error: true);
+        }
+        return;
+      }
+    }
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now().add(const Duration(days: 730)),
+      helpText: 'Day the shop opened',
+    );
+    if (picked == null) return;
+    try {
+      await s.repo.updateOpeningDate(DateTime(picked.year, picked.month, picked.day));
+      if (context.mounted) showSnack(context, 'Bills paid before ${fmtDate(picked)} now count as capital');
     } on AppException catch (e) {
       if (context.mounted) showSnack(context, e.message, error: true);
     }

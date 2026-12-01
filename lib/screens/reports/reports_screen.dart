@@ -77,7 +77,7 @@ class ReportsScreen extends StatelessWidget {
                           end: Alignment.bottomRight,
                           colors: [Color(0xFFB45309), Color(0xFFF59E0B)],
                         ),
-                        foot: '${s.activeContributions.length} entries',
+                        foot: s.totalCapital > s.directCapital ? 'incl. ${inrCompact(s.totalCapital - s.directCapital)} bills paid' : '${s.activeContributions.length} entries',
                       ),
                     ),
                   ],
@@ -111,7 +111,7 @@ class ReportsScreen extends StatelessWidget {
                               ),
                               SizedBox(
                                 width: 96,
-                                child: Text(inr(s.contributedBy(p.id)),
+                                child: Text(inr(s.capitalOf(p.id)),
                                     textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.success)),
                               ),
                               SizedBox(
@@ -146,7 +146,7 @@ class ReportsScreen extends StatelessWidget {
                   padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
                   child: Text(
                     '"Expenses" is each partner\'s share: bills they paid alone, plus their equal share of split expenses. '
-                    'It is shown separately and is not counted as capital.',
+                    '"Capital" includes bills a partner paid alone before the shop opened; split bills come from pooled money and are not added again.',
                     style: TextStyle(color: AppColors.inkFaint, fontSize: 12.5, height: 1.4),
                   ),
                 ),
@@ -207,7 +207,7 @@ class ReportsScreen extends StatelessWidget {
       ..writeln()
       ..writeln('Partner — capital / expense share');
     for (final p in s.partners) {
-      b.writeln('• ${p.name}: ${inr(s.contributedBy(p.id))} / ${inr(s.spentBy(p.id))}');
+      b.writeln('• ${p.name}: ${inr(s.capitalOf(p.id))} / ${inr(s.spentBy(p.id))}');
     }
     b
       ..writeln()

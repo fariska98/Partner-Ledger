@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/formatters.dart';
 import '../data/repository.dart';
 import '../models/models.dart';
 
@@ -103,7 +104,26 @@ class AppState extends ChangeNotifier {
   List<Contribution> get activeContributions => contributions.where((c) => c.isActive).toList();
 
   double get totalExpense => activeExpenses.fold(0, (s, e) => s + e.amount);
-  double get totalCapital => activeContributions.fold(0, (s, c) => s + c.amount);
+  /// Money handed in directly (bank transfer, cash to the pool, …).
+  double get directCapital => activeContributions.fold(0, (s, c) => s + c.amount);
+
+  /// All capital: direct contributions plus pre-opening bills partners paid alone.
+  double get totalCapital => directCapital + activeExpenses.where(countsAsCapital).fold(0.0, (s, e) => s + e.amount);
+
+  /// Before the shop opens, a bill a partner pays from their own pocket is part
+  /// of their investment. Split bills are excluded: they are paid from pooled
+  /// money that is already recorded as contributions.
+  bool countsAsCapital(Expense e) {
+    if (!e.isActive || e.isSplit) return false;
+    final opening = config.openingDate;
+    return opening == null || dayOnly(e.date).isBefore(dayOnly(opening));
+  }
+
+  double capitalFromExpenses(String userId) =>
+      activeExpenses.where((e) => e.paidBy == userId && countsAsCapital(e)).fold(0, (s, e) => s + e.amount);
+
+  /// A partner's total capital: direct contributions + pre-opening bills they paid.
+  double capitalOf(String userId) => contributedBy(userId) + capitalFromExpenses(userId);
 
   /// The partner's share of all expenses: whole amounts they paid alone, plus
   /// their equal share of split expenses.

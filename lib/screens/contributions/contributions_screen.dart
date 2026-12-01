@@ -25,7 +25,7 @@ class ContributionsScreen extends StatelessWidget {
 
     return GradientPage(
       title: 'Capital contributions',
-      subtitle: 'Total ${inr(s.totalCapital)} from ${s.activeContributions.map((c) => c.partnerId).toSet().length} partners',
+      subtitle: 'Total ${inr(s.totalCapital)} from ${s.partners.where((p) => s.capitalOf(p.id) > 0).length} partners',
       actions: [if (s.isAdmin) HeaderIconButton(icon: Icons.add_rounded, tooltip: 'Record contribution', onTap: add)],
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
@@ -47,12 +47,20 @@ class ContributionsScreen extends StatelessWidget {
                               Row(
                                 children: [
                                   Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700))),
-                                  Text(inr(s.contributedBy(p.id)), style: const TextStyle(fontWeight: FontWeight.w800)),
+                                  Text(inr(s.capitalOf(p.id)), style: const TextStyle(fontWeight: FontWeight.w800)),
                                 ],
                               ),
+                              if (s.capitalFromExpenses(p.id) > 0)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    '${inr(s.contributedBy(p.id))} direct + ${inr(s.capitalFromExpenses(p.id))} bills paid',
+                                    style: const TextStyle(color: AppColors.inkFaint, fontSize: 12),
+                                  ),
+                                ),
                               const SizedBox(height: 6),
                               SoftBar(
-                                value: s.totalCapital == 0 ? 0 : s.contributedBy(p.id) / s.totalCapital,
+                                value: s.totalCapital == 0 ? 0 : s.capitalOf(p.id) / s.totalCapital,
                                 color: AppColors.goldDeep,
                               ),
                             ],
@@ -62,7 +70,7 @@ class ContributionsScreen extends StatelessWidget {
                         SizedBox(
                           width: 42,
                           child: Text(
-                            s.totalCapital == 0 ? '0%' : '${(s.contributedBy(p.id) / s.totalCapital * 100).toStringAsFixed(0)}%',
+                            s.totalCapital == 0 ? '0%' : '${(s.capitalOf(p.id) / s.totalCapital * 100).toStringAsFixed(0)}%',
                             textAlign: TextAlign.right,
                             style: const TextStyle(color: AppColors.inkFaint, fontWeight: FontWeight.w700, fontSize: 12.5),
                           ),
@@ -73,7 +81,16 @@ class ContributionsScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SectionHeader('All entries'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+            child: Text(
+              'Capital = money handed in directly + bills a partner paid alone '
+              '${s.config.openingDate == null ? 'before the shop opens (opening date not set yet)' : 'before ${fmtDate(s.config.openingDate!)} (opening day)'}. '
+              'Split bills are paid from pooled money, so they are not added again.',
+              style: const TextStyle(color: AppColors.inkFaint, fontSize: 12.5, height: 1.4),
+            ),
+          ),
+          const SectionHeader('Direct contributions'),
           if (list.isEmpty)
             EmptyState(
               art: Illustration.contributions,

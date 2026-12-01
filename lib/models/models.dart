@@ -64,13 +64,23 @@ class AppUser {
 }
 
 class AppConfig {
-  const AppConfig({this.shopName = 'Ladies Wear Boutique', this.adminUid = ''});
+  const AppConfig({this.shopName = 'Ladies Wear Boutique', this.adminUid = '', this.openingDate});
   final String shopName;
   final String adminUid;
+
+  /// The day the shop opened. Until it is set, every expense is pre-opening.
+  final DateTime? openingDate;
 
   factory AppConfig.fromMap(Map<String, dynamic> m) => AppConfig(
         shopName: _str(m['shopName']).isEmpty ? 'Ladies Wear Boutique' : _str(m['shopName']),
         adminUid: _str(m['adminUid']),
+        openingDate: _dt(m['openingDate']),
+      );
+
+  AppConfig copyWith({String? shopName, DateTime? openingDate, bool clearOpeningDate = false}) => AppConfig(
+        shopName: shopName ?? this.shopName,
+        adminUid: adminUid,
+        openingDate: clearOpeningDate ? null : (openingDate ?? this.openingDate),
       );
 }
 

@@ -54,7 +54,7 @@ class ContributionsScreen extends StatelessWidget {
                                 Padding(
                                   padding: const EdgeInsets.only(top: 2),
                                   child: Text(
-                                    '${inr(s.contributedBy(p.id))} direct + ${inr(s.capitalFromExpenses(p.id))} bills paid',
+                                    '${inr(s.contributedBy(p.id))} direct + ${inr(s.capitalFromExpenses(p.id))} from expenses',
                                     style: const TextStyle(color: AppColors.inkFaint, fontSize: 12),
                                   ),
                                 ),
@@ -84,9 +84,10 @@ class ContributionsScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
             child: Text(
-              'Capital = money handed in directly + bills a partner paid alone '
-              '${s.config.openingDate == null ? 'before the shop opens (opening date not set yet)' : 'before ${fmtDate(s.config.openingDate!)} (opening day)'}. '
-              'Split bills are paid from pooled money, so they are not added again.',
+              'Capital = money handed in directly + each partner\'s share of expenses '
+              '${s.config.openingDate == null ? 'before the shop opens (opening date not set yet)' : 'before ${fmtDate(s.config.openingDate!)} (opening day)'}: '
+              'bills paid alone go to the payer, split bills are shared equally. '
+              'Don\'t record pooled money here as well — it would count twice.',
               style: const TextStyle(color: AppColors.inkFaint, fontSize: 12.5, height: 1.4),
             ),
           ),

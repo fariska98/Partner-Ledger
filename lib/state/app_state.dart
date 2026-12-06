@@ -107,22 +107,23 @@ class AppState extends ChangeNotifier {
   /// Money handed in directly (bank transfer, cash to the pool, …).
   double get directCapital => activeContributions.fold(0, (s, c) => s + c.amount);
 
-  /// All capital: direct contributions plus pre-opening bills partners paid alone.
+  /// All capital: direct contributions plus every pre-opening expense.
   double get totalCapital => directCapital + activeExpenses.where(countsAsCapital).fold(0.0, (s, e) => s + e.amount);
 
-  /// Before the shop opens, a bill a partner pays from their own pocket is part
-  /// of their investment. Split bills are excluded: they are paid from pooled
-  /// money that is already recorded as contributions.
+  /// Before the shop opens, every expense is part of the partners' investment:
+  /// a bill paid alone is the payer's capital, and a split bill (paid from
+  /// pooled money) is each partner's equal share. Pooled money itself is
+  /// therefore NOT recorded as a contribution, or it would count twice.
   bool countsAsCapital(Expense e) {
-    if (!e.isActive || e.isSplit) return false;
+    if (!e.isActive) return false;
     final opening = config.openingDate;
     return opening == null || dayOnly(e.date).isBefore(dayOnly(opening));
   }
 
   double capitalFromExpenses(String userId) =>
-      activeExpenses.where((e) => e.paidBy == userId && countsAsCapital(e)).fold(0, (s, e) => s + e.amount);
+      activeExpenses.where(countsAsCapital).fold(0, (s, e) => s + e.shareOf(userId));
 
-  /// A partner's total capital: direct contributions + pre-opening bills they paid.
+  /// A partner's total capital: direct contributions + their share of pre-opening expenses.
   double capitalOf(String userId) => contributedBy(userId) + capitalFromExpenses(userId);
 
   /// The partner's share of all expenses: whole amounts they paid alone, plus

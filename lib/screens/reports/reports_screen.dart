@@ -77,7 +77,7 @@ class ReportsScreen extends StatelessWidget {
                           end: Alignment.bottomRight,
                           colors: [Color(0xFFB45309), Color(0xFFF59E0B)],
                         ),
-                        foot: s.totalCapital > s.directCapital ? 'incl. ${inrCompact(s.totalCapital - s.directCapital)} bills paid' : '${s.activeContributions.length} entries',
+                        foot: s.totalCapital > s.directCapital ? 'incl. ${inrCompact(s.totalCapital - s.directCapital)} from expenses' : '${s.activeContributions.length} entries',
                       ),
                     ),
                   ],
@@ -146,7 +146,7 @@ class ReportsScreen extends StatelessWidget {
                   padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
                   child: Text(
                     '"Expenses" is each partner\'s share: bills they paid alone, plus their equal share of split expenses. '
-                    '"Capital" includes bills a partner paid alone before the shop opened; split bills come from pooled money and are not added again.',
+                    '"Capital" includes each partner\'s share of expenses made before the shop opened.',
                     style: TextStyle(color: AppColors.inkFaint, fontSize: 12.5, height: 1.4),
                   ),
                 ),

@@ -46,16 +46,18 @@ void main() {
     expect(s.capitalOf('u3'), before);
   });
 
-  test('split bills come from pooled contributions and are never added again', () async {
+  test('a pre-opening split bill adds an equal share to each partner\'s capital', () async {
     await repo.updateOpeningDate(null);
     await settle();
-    final before = {for (final id in ['u1', 'u2', 'u3']) id: s.capitalOf(id)};
+    final before = {for (final id in ['u1', 'u2', 'u3', 'u4']) id: s.capitalOf(id)};
+    final total = s.totalCapital;
     await repo.addExpense(draft(6000, DateTime(2026, 11, 1), split: ['u1', 'u2', 'u3']), const []);
     await settle();
-    for (final id in before.keys) {
-      expect(s.capitalOf(id), before[id]);
+    for (final id in ['u1', 'u2', 'u3']) {
+      expect(s.capitalOf(id), before[id]! + 2000);
     }
-    expect(s.spentBy('u2') > 0, isTrue);
+    expect(s.capitalOf('u4'), before['u4']);
+    expect(s.totalCapital, total + 6000);
   });
 
   test('without an opening date every own-pocket bill counts', () async {

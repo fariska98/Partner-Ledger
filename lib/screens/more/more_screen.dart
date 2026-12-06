@@ -81,7 +81,7 @@ class MoreScreen extends StatelessWidget {
                       Icons.celebration_rounded,
                       'Opening date',
                       s.config.openingDate == null
-                          ? 'Not set · all bills paid count as capital'
+                          ? 'Not set · all expenses count as capital'
                           : '${fmtDate(s.config.openingDate!)} · earlier bills count as capital',
                       AppColors.goldDeep,
                       () => _setOpeningDate(context),
@@ -148,7 +148,7 @@ class MoreScreen extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.event_busy_rounded, color: AppColors.danger),
                 title: const Text('Clear opening date'),
-                subtitle: const Text('All bills paid will count as capital again'),
+                subtitle: const Text('All expenses will count as capital again'),
                 onTap: () => Navigator.pop(ctx, 'clear'),
               ),
             ],
